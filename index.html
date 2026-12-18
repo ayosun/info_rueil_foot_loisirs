@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rueil Foot · Saison 2026-2027</title>
+<meta name="description" content="Stats, classement et infographie du foot du dimanche à Rueil – saison 2026-2027">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23f2f2f2'/><text x='50' y='66' font-size='46' font-weight='900' text-anchor='middle' font-family='Arial' fill='%230f1115'>RF</text></svg>">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0f1115; --surface:#171a21; --surface-2:#1e222b; --line:#2a2f3a;
+  --text:#eef0f4; --text-2:#9aa1ae; --text-3:#6b7280;
+  --bleu:#338ced; --bleu-soft:rgba(51,140,237,.16);
+  --blanc:#e9ecf1; --blanc-soft:rgba(233,236,241,.12);
+  --win:#0aac23; --draw:#8a8f99; --loss:#eb6263;
+  --gold:#f2c14e; --silver:#c7ccd6; --bronze:#d08a5a;
+  --accent:#ffffff; --accent-2:#338ced;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.45 Inter,"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 60px}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:rgba(15,17,21,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.head{max-width:1240px;margin:0 auto;padding:14px 20px 0;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;padding-bottom:12px}
+.logo{width:38px;height:38px;border-radius:10px;background:#f2f2f2;color:#0f1115;display:grid;place-items:center;font-weight:900;font-size:15px;letter-spacing:-.5px}
+.brand h1{margin:0;font-size:18px;letter-spacing:.2px}
+.brand p{margin:0;color:var(--text-2);font-size:12px}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+.tab{background:none;border:0;padding:10px 14px 12px;cursor:pointer;color:var(--text-2);font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+
+section.page{display:none;padding-top:22px}
+section.page.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.grid{display:grid;gap:14px}
+.g-kpi{grid-template-columns:repeat(4,1fr)}
+.note{color:var(--text-3);font-size:11.5px;margin:8px 2px 0}
+.g-3{grid-template-columns:repeat(3,1fr)}
+.g-2{grid-template-columns:repeat(2,1fr)}
+.g-21{grid-template-columns:2fr 1fr}
+.mt{margin-top:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;min-width:0}
+.card h3{margin:0 0 12px;font-size:13px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.7px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.card h3 small{text-transform:none;letter-spacing:0;font-weight:500;color:var(--text-3)}
+.sec-title{font-size:20px;margin:28px 0 12px;font-weight:800;letter-spacing:-.2px}
+
+/* KPI */
+.kpi .label{color:var(--text-2);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.kpi .value{font-size:34px;font-weight:800;letter-spacing:-1px;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .sub{color:var(--text-3);font-size:12px}
+
+/* podium */
+.podium{display:flex;flex-direction:column;gap:8px}
+.pod-row{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--surface-2)}
+.pod-row.r1{background:linear-gradient(90deg,rgba(242,193,78,.18),var(--surface-2) 70%)}
+.medal{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111;font-size:13px}
+.m1{background:var(--gold)}.m2{background:var(--silver)}.m3{background:var(--bronze)}
+.pod-names{min-width:0}
+.pod-names .n{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod-names .s{color:var(--text-3);font-size:12px}
+.pod-val{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.pod-val span{display:block;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase}
+.plink{cursor:pointer;text-decoration:none;border-bottom:1px dotted transparent}
+.plink:hover{border-bottom-color:var(--text-2)}
+
+/* duel */
+.duel-top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px}
+.duel-team .t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-2)}
+.duel-team .w{font-size:40px;font-weight:900;line-height:1}
+.duel-mid{text-align:center;color:var(--text-2);font-size:12px}
+.duel-mid b{display:block;color:var(--text);font-size:20px}
+.splitbar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;background:var(--surface)}
+.splitbar div{height:100%}
+.duel-stats{display:grid;grid-template-columns:1fr auto 1fr;gap:6px 12px;margin-top:14px;font-size:13px}
+.duel-stats .l{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.duel-stats .r{font-weight:700;font-variant-numeric:tabular-nums}
+.duel-stats .c{color:var(--text-3);text-align:center}
+
+/* chart */
+.chart-box{position:relative;height:290px}
+.chart-box.sm{height:230px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text-2);margin:-4px 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* awards */
+.g-awards{grid-template-columns:repeat(4,1fr)}
+.award{display:flex;flex-direction:column;gap:4px}
+.award .ico{font-size:22px}
+.award .t{font-size:12px;color:var(--text-2);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.award .who{font-size:17px;font-weight:800}
+.award .what{color:var(--text-3);font-size:12px}
+
+/* table */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.input,.select{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:none}
+.input:focus,.select:focus{border-color:var(--text-3)}
+.chip-toggle{display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.chip-toggle button{border:0;background:none;padding:8px 12px;cursor:pointer;color:var(--text-2);font-weight:600}
+.chip-toggle button.on{background:var(--line);color:var(--text)}
+.tbl-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;background:var(--surface)}
+th,td{padding:10px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--text-2);background:var(--surface-2);cursor:pointer;user-select:none;position:sticky;top:0}
+th:hover{color:var(--text)}
+th.sorted{color:var(--accent-2)}
+th.sorted::after{content:" ↓"}
+th.sorted.asc::after{content:" ↑"}
+td.name,th.name{text-align:left}
+td.rank,th.rank{text-align:center;width:40px;color:var(--text-2)}
+tbody tr:hover{background:var(--surface-2);cursor:pointer}
+tbody tr:last-child td{border-bottom:0}
+td.pts{font-weight:800;color:var(--text)}
+.bar-cell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.mini-bar{width:48px;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.mini-bar div{height:100%;background:var(--text-2);border-radius:3px}
+.form{display:inline-flex;gap:3px}
+.fd{width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;font-size:10px;font-weight:800;color:#0f1115}
+.fd.V{background:var(--win)}.fd.N{background:var(--draw)}.fd.D{background:var(--loss)}
+.fd.A{background:transparent;border:1px dashed var(--line);color:var(--text-3)}
+.evo{font-size:11px;font-weight:700;margin-left:8px}.evo.up{color:var(--win)}.evo.down{color:var(--loss)}.evo.new{font-size:9.5px;background:var(--surface-2);color:var(--text-2);padding:2px 6px;border-radius:4px}
+.top-row td:first-child{color:var(--gold);font-weight:800}
+
+/* matches */
+.match{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:start}
+.match-date{color:var(--text-2);font-size:12px}
+.match-date b{display:block;color:var(--text);font-size:16px}
+.match-date .tag{display:inline-block;margin-top:6px;font-size:11px;padding:3px 8px;border-radius:6px;background:var(--surface-2);color:var(--text-2)}
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px}
+.score .team{display:flex;align-items:center;gap:8px;font-weight:700}
+.score .team.r{justify-content:flex-end}
+.score .num{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums;min-width:96px;text-align:center;letter-spacing:1px}
+.score .num.unk{font-size:13px;font-weight:600;color:var(--text-3);letter-spacing:0}
+.dot{width:12px;height:12px;border-radius:50%}
+.dot.bleu{background:var(--bleu)}.dot.blanc{background:var(--blanc)}
+.winner{color:#fff;text-decoration:underline;text-decoration-color:var(--accent-2);text-decoration-thickness:2px;text-underline-offset:5px}
+.rosters{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;font-size:12.5px;color:var(--text-2)}
+.rosters .side{background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.rosters .side.r{text-align:right}
+.rosters .p{display:inline-block;margin:2px 8px 2px 0}
+.rosters .side.r .p{margin:2px 0 2px 8px}
+.rosters .p.g{color:var(--text);font-weight:700}
+.match-list{display:flex;flex-direction:column;gap:12px}
+.mt-rows{display:flex;flex-direction:column;gap:6px}
+.mt-row{display:grid;grid-template-columns:80px 1fr;gap:12px;align-items:center;background:var(--surface-2);border-radius:10px;padding:8px 12px}
+.mt-place{font-weight:800}
+.mt-place span{display:block;font-size:11px;font-weight:600;color:var(--text-3)}
+.mt-names{font-size:12.5px;color:var(--text-2)}
+.mt-sep{height:1px;background:var(--line);margin:6px 0}
+.mt-names .p{display:inline-block;margin:2px 8px 2px 0}
+.mt-names .p.g{color:var(--text);font-weight:700}
+
+/* player */
+.player-head{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.avatar{width:72px;height:72px;border-radius:18px;display:grid;place-items:center;font-size:28px;font-weight:900;background:var(--surface-2);border:1px solid var(--line)}
+.player-head h2{margin:0;font-size:30px;letter-spacing:-.5px}
+.player-head .meta{color:var(--text-2)}
+.player-pick{margin-left:auto;display:flex;gap:8px;align-items:center}
+.g-pk{grid-template-columns:repeat(4,1fr)}
+.pk .label{color:var(--text-2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.pk .value{font-size:26px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.pk .sub{color:var(--text-3);font-size:12px}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}
+.cell{border-radius:8px;padding:8px 4px;text-align:center;font-size:11px;color:var(--text-2);background:var(--surface-2);border:1px solid transparent}
+.cell b{display:block;font-size:14px;color:#0f1115;border-radius:5px;margin:4px auto 0;width:26px;height:22px;line-height:22px}
+.cell.V b{background:var(--win)}.cell.N b{background:var(--draw)}.cell.D b{background:var(--loss)}
+.cell.A{background:transparent;border:1px dashed var(--line)}
+.cell.A b{color:var(--text-3)}
+.cell .g{display:block;margin-top:4px;color:var(--text);font-weight:700;min-height:14px;font-size:10.5px}
+.mates{display:flex;flex-direction:column;gap:8px}
+.mate{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.mate .n{font-weight:700}
+.mate .v{color:var(--text-2);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.mate .bar{grid-column:1/-1;height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;display:flex;gap:2px}
+.mate .bar div{height:100%}
+.cmp{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text-3);font-size:12px}
+.sm-sel{padding:5px 8px;font-size:12.5px}
+.select option{background:#171a21}
+.balls{display:flex;align-items:flex-end;gap:4px;height:150px;border-bottom:1px solid var(--line);margin-top:10px}
+.bcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0;height:100%}
+.bcol .v{font-weight:800;font-size:13px;margin-bottom:2px}
+.bcol svg{width:min(26px,92%);height:auto;display:block}
+.bcol .x{font-size:10px;color:var(--text-3);margin-bottom:6px}
+.blabels{display:flex;gap:4px;margin-top:8px}
+.blabels span{flex:1;text-align:center;font-size:10.5px;color:var(--text-3);min-width:0;line-height:1.3}
+.teamsplit{display:flex;flex-direction:column;gap:12px}
+.ts-row{display:grid;grid-template-columns:70px 1fr 90px;gap:10px;align-items:center;font-size:13px}
+.ts-row .bar{display:flex;height:14px;border-radius:4px;overflow:hidden;gap:2px;background:var(--surface-2)}
+.ts-row .r{text-align:right;color:var(--text-2);font-variant-numeric:tabular-nums}
+.rec{display:flex;gap:10px;flex-wrap:wrap}
+.rec .x{background:var(--surface-2);border-radius:10px;padding:10px 12px;flex:1;min-width:120px}
+.rec .x .t{color:var(--text-2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.rec .x .v{font-weight:800;font-size:16px;margin-top:2px}
+
+footer{color:var(--text-3);font-size:12px;text-align:center;padding:30px 0 10px}
+.loading{padding:80px 0;text-align:center;color:var(--text-2)}
+
+@media (max-width:1000px){
+  .g-kpi{grid-template-columns:repeat(2,1fr)}
+  .g-awards{grid-template-columns:repeat(2,1fr)}
+  .g-21,.g-3{grid-template-columns:1fr}
+  .g-pk{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:640px){
+  .wrap{padding:0 12px 40px}
+  .head{padding:10px 12px 0}
+  .g-kpi{grid-template-columns:repeat(2,1fr)}
+  .g-2{grid-template-columns:1fr}
+  .g-pk{grid-template-columns:repeat(2,1fr)}
+  .kpi .value{font-size:28px}
+  .match{grid-template-columns:1fr}
+  .score .num{font-size:22px;min-width:70px}
+  .player-pick{margin-left:0;width:100%}
+  .player-pick .select{flex:1}
+  .chart-box{height:240px}
+  .hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ball" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="11" fill="#eef0f4" stroke="#0f1115" stroke-width="1"/>
+  <polygon points="12,7.4 16.1,10.4 14.5,15.1 9.5,15.1 7.9,10.4" fill="#0f1115"/>
+  <path d="M12 7.4V1.6M16.1 10.4l5.4-1.8M14.5 15.1l3.4 4.7M9.5 15.1l-3.4 4.7M7.9 10.4L2.5 8.6" stroke="#0f1115" stroke-width="1.1" fill="none"/></symbol>
+<symbol id="ball-red" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="11" fill="#eb6263" stroke="#0f1115" stroke-width="1"/>
+  <polygon points="12,7.4 16.1,10.4 14.5,15.1 9.5,15.1 7.9,10.4" fill="#0f1115"/>
+  <path d="M12 7.4V1.6M16.1 10.4l5.4-1.8M14.5 15.1l3.4 4.7M9.5 15.1l-3.4 4.7M7.9 10.4L2.5 8.6" stroke="#0f1115" stroke-width="1.1" fill="none"/></symbol></svg>
+<header>
+  <div class="head">
+    <div class="brand">
+      <div class="logo">RF</div>
+      <div><h1>Rueil Foot · Saison 2026-2027</h1><p id="updated">Chargement…</p></div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-page="overview" aria-selected="true">Vue d'ensemble</button>
+      <button class="tab" role="tab" data-page="ranking" aria-selected="false">Classement</button>
+      <button class="tab" role="tab" data-page="matches" aria-selected="false">Matchs</button>
+      <button class="tab" role="tab" data-page="player" aria-selected="false">Fiche joueur</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="loading" id="loading">Chargement des données…</div>
+
+  <!-- ===== VUE D'ENSEMBLE ===== -->
+  <section class="page" id="page-overview">
+    <div class="grid g-kpi" id="kpis"></div>
+
+    <div class="grid g-3 mt" id="podiums"></div>
+
+    <div class="card mt">
+        <h3>Course au titre <small>points cumulés · top 5</small></h3>
+        <div class="legend" id="race-legend"></div>
+        <div class="chart-box"><canvas id="race"></canvas></div>
+    </div>
+
+    <div class="grid g-2 mt">
+      <div class="card">
+        <h3>Buts par match <small>hors mini-tournois</small></h3>
+        <div class="chart-box sm" style="margin-top:28px"><canvas id="goals-chart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Joueurs par journée</h3>
+        <div class="chart-box sm" style="margin-top:28px"><canvas id="attend-chart"></canvas></div>
+      </div>
+    </div>
+
+    <h2 class="sec-title">Trophées de la saison</h2>
+    <div class="grid g-awards" id="awards"></div>
+  </section>
+
+  <!-- ===== CLASSEMENT ===== -->
+  <section class="page" id="page-ranking">
+    <div class="toolbar">
+      <input class="input" id="search" type="search" placeholder="Rechercher un joueur…" style="flex:1;min-width:180px">
+      <div class="chip-toggle" id="minFilter">
+        <button data-min="0" class="on">Tous</button>
+        <button data-min="half">≥ 50 % présence</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table id="table">
+        <thead><tr>
+          <th class="rank" data-k="rank">#</th>
+          <th class="name" data-k="name">Joueur</th>
+          <th data-k="mj">MJ</th>
+          <th data-k="v">V</th>
+          <th data-k="n">N</th>
+          <th data-k="d">D</th>
+          <th data-k="pts">Pts</th>
+          <th data-k="ppm">Pts/MJ</th>
+          <th data-k="winPct">% V</th>
+          <th data-k="presPct">% Prés.</th>
+          <th data-k="goals">Buts</th>
+          <th data-k="gpm">Buts/MJ</th>
+          <th class="hide-sm" data-k="formScore">Forme</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p style="color:var(--text-3);font-size:12px;margin-top:10px">▲▼ évolution du rang depuis la journée précédente. Victoire = 3 pts · Nul = 1 pt · Défaite = 0 pt. Départage : points, puis points par match, puis buts. Clique sur un joueur pour ouvrir sa fiche.</p>
+  </section>
+
+  <!-- ===== MATCHS ===== -->
+  <section class="page" id="page-matches">
+    <div class="match-list" id="match-list"></div>
+  </section>
+
+  <!-- ===== JOUEUR ===== -->
+  <section class="page" id="page-player">
+    <div class="card">
+      <div class="player-head">
+        <div class="avatar" id="p-avatar"></div>
+        <div>
+          <h2 id="p-name"></h2>
+          <div class="meta" id="p-meta"></div>
+        </div>
+        <div class="player-pick">
+          <select class="select" id="p-select" aria-label="Choisir un joueur"></select>
+        </div>
+      </div>
+    </div>
+    <div class="grid g-pk mt" id="p-kpis"></div>
+    <div class="card mt">
+      <h3>Saison journée par journée <small>résultat · buts</small></h3>
+      <div class="strip" id="p-strip"></div>
+    </div>
+    <div class="card mt">
+        <h3>Points cumulés <span class="cmp">comparer avec <select class="select sm-sel" id="p-cmp" aria-label="Joueur à comparer"></select></span></h3>
+        <div class="legend" id="p-race-legend"></div>
+        <div class="chart-box sm"><canvas id="p-race"></canvas></div>
+    </div>
+    <div class="grid g-2 mt" id="p-balls-row">
+      <div class="card" id="p-scored-card">
+        <h3>Buts marqués par journée <small>un ballon par but · MT = mini-tournoi</small></h3>
+        <div class="balls" id="p-balls"></div><div class="blabels" id="p-blabels"></div>
+      </div>
+      <div class="card">
+        <h3>Buts encaissés par journée <small>par son équipe quand il joue · MT = mini-tournoi</small></h3>
+        <div class="balls" id="p-conc"></div><div class="blabels" id="p-clabels"></div>
+      </div>
+    </div>
+    <div class="grid g-2 mt">
+      <div class="card"><h3>Coéquipiers fréquents <small>victoires ensemble</small></h3><div class="mates" id="p-mates"></div></div>
+      <div class="card"><h3>Anecdotes</h3><div class="rec" id="p-recs"></div></div>
+    </div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+
+<script>
+/* =========================================================
+   CONFIG — nom du fichier Excel placé à côté de index.html
+   ========================================================= */
+const EXCEL_FILE = "Rueil_Foot.xlsx";
+
+/* Gardiens : sur leur fiche, on suit les buts encaissés au lieu des buts marqués (laisser vide = pas de distinction) */
+const GARDIENS = [];
+
+/* Données de secours (utilisées si le fichier Excel n'est pas trouvé,
+   par ex. quand on ouvre index.html en double-cliquant dessus). */
+const FALLBACK = {"rows":[["2026-09-06","Jeff","Bleu",3],["2026-09-06","Eric V","Bleu",0],["2026-09-06","Younas","Bleu",1],["2026-09-06","Thibaut","Bleu",1],["2026-09-06","Fred","Bleu",0],["2026-09-06","Stéphane H","Bleu",0],["2026-09-06","Yvan","Bleu",1],["2026-09-06","Adrien","Bleu",1],["2026-09-06","Sébastien S","Bleu",0],["2026-09-06","Benjamin","Bleu",1],["2026-09-06","Sahbi","Bleu",0],["2026-09-06","Niko","Bleu",0],["2026-09-06","Alex","Blanc",0],["2026-09-06","Paul","Blanc",1],["2026-09-06","Eric R","Blanc",2],["2026-09-06","Martin","Blanc",0],["2026-09-06","Sennen","Blanc",0],["2026-09-06","Sébastien V","Blanc",0],["2026-09-06","Mihail","Blanc",1],["2026-09-06","Roberto","Blanc",0],["2026-09-06","Julien M","Blanc",1],["2026-09-06","Pit","Blanc",0],["2026-09-06","Florian","Blanc",0],["2026-09-06","Youssef","Blanc",1],["2026-09-13","Benjamin","Bleu",1],["2026-09-13","Eric V","Bleu",3],["2026-09-13","Florian","Bleu",0],["2026-09-13","Fred","Bleu",0],["2026-09-13","Julien M","Bleu",0],["2026-09-13","Martin","Bleu",0],["2026-09-13","Paul","Bleu",0],["2026-09-13","Pit","Bleu",0],["2026-09-13","Sébastien S","Bleu",0],["2026-09-13","Thibaut","Bleu",1],["2026-09-13","Thomas","Bleu",1],["2026-09-13","Younas","Bleu",1],["2026-09-13","Niko","Blanc",0],["2026-09-13","Adam L","Blanc",0],["2026-09-13","Adrien","Blanc",0],["2026-09-13","Clément","Blanc",0],["2026-09-13","Cyrus","Blanc",0],["2026-09-13","Gaétan","Blanc",0],["2026-09-13","Mihail","Blanc",0],["2026-09-13","Sahbi","Blanc",0],["2026-09-13","Sennen","Blanc",0],["2026-09-13","Stéphane H","Blanc",0],["2026-09-13","Youssef","Blanc",0],["2026-09-13","Yvan","Blanc",0],["2026-09-20","Jeff","Blanc",2],["2026-09-20","Niko","Blanc",0],["2026-09-20","Yvan","Blanc",0],["2026-09-20","Pit","Blanc",0],["2026-09-20","Eric R","Blanc",1],["2026-09-20","Clément","Blanc",0],["2026-09-20","Thibaut","Blanc",0],["2026-09-20","Youssef","Blanc",0],["2026-09-20","Sébastien S","Blanc",0],["2026-09-20","Mihail","Blanc",0],["2026-09-20","Alex","Blanc",0],["2026-09-20","Patrick","Blanc",0],["2026-09-20","Paul","Bleu",1],["2026-09-20","Eric V","Bleu",2],["2026-09-20","Julien M","Bleu",0],["2026-09-20","Adam L","Bleu",0],["2026-09-20","Cyrus","Bleu",0],["2026-09-20","Sennen","Bleu",0],["2026-09-20","Gaétan","Bleu",0],["2026-09-20","Florian","Bleu",1],["2026-09-20","Thomas","Bleu",3],["2026-09-20","Sébastien V","Bleu",0],["2026-09-20","Fred","Bleu",0],["2026-09-27","Adam G","Bleu",0],["2026-09-27","Adam L","Bleu",0],["2026-09-27","Alex","Bleu",1],["2026-09-27","Clément","Bleu",0],["2026-09-27","Cyrus","Bleu",0],["2026-09-27","Florian","Bleu",0],["2026-09-27","Jeff","Bleu",1],["2026-09-27","Patrick","Bleu",0],["2026-09-27","Paul","Bleu",2],["2026-09-27","Pit","Bleu",0],["2026-09-27","Yvan","Bleu",0],["2026-09-27","Quentin","Blanc",0],["2026-09-27","Eric V","Blanc",0],["2026-09-27","Fred","Blanc",0],["2026-09-27","Julien M","Blanc",0],["2026-09-27","Martin","Blanc",0],["2026-09-27","Mihail","Blanc",4],["2026-09-27","Niko","Blanc",0],["2026-09-27","Sébastien S","Blanc",0],["2026-09-27","Sébastien V","Blanc",1],["2026-09-27","Younas","Blanc",2],["2026-09-27","Benjamin","Blanc",0],["2026-09-27","Youssef","Blanc",0],["2026-10-04","Adam G","Blanc",0],["2026-10-04","Benjamin","Blanc",0],["2026-10-04","Eric V","Blanc",0],["2026-10-04","Fred","Blanc",0],["2026-10-04","Julien B","Blanc",0],["2026-10-04","Martin","Blanc",1],["2026-10-04","Mihail","Blanc",0],["2026-10-04","Quentin","Blanc",0],["2026-10-04","Sébastien S","Blanc",0],["2026-10-04","Younas","Blanc",1],["2026-10-04","Youssef","Blanc",0],["2026-10-04","Yvan","Blanc",0],["2026-10-04","Alex","Bleu",0],["2026-10-04","Clément","Bleu",0],["2026-10-04","Eric R","Bleu",0],["2026-10-04","Florian","Bleu",1],["2026-10-04","Gaétan","Bleu",0],["2026-10-04","Jeff","Bleu",0],["2026-10-04","Paul","Bleu",0],["2026-10-04","Pit","Bleu",0],["2026-10-04","Sahbi","Bleu",0],["2026-10-04","Sébastien V","Bleu",0],["2026-10-04","Thibaut","Bleu",0],["2026-10-04","Julien M","Bleu",0],["2026-10-11","Niko","Blanc",0],["2026-10-11","Martin","Blanc",0],["2026-10-11","Stéphane H","Blanc",0],["2026-10-11","Younas","Blanc",0],["2026-10-11","Florian","Blanc",0],["2026-10-11","Eric V","Blanc",4],["2026-10-11","Yvan","Blanc",1],["2026-10-11","Julien M","Blanc",0],["2026-10-11","Sahbi","Blanc",0],["2026-10-11","Pit","Blanc",0],["2026-10-11","Quentin","Blanc",0],["2026-10-11","Mihail","Blanc",0],["2026-10-11","Adam L","Bleu",0],["2026-10-11","Adrien","Bleu",0],["2026-10-11","Paul","Bleu",3],["2026-10-11","Cyrus","Bleu",0],["2026-10-11","Alex","Bleu",0],["2026-10-11","Eric R","Bleu",1],["2026-10-11","Youssef","Bleu",0],["2026-10-11","Sébastien V","Bleu",0],["2026-10-11","Sébastien S","Bleu",0],["2026-10-11","Jeff","Bleu",0],["2026-10-11","Thomas","Bleu",0],["2026-10-11","Benjamin","Bleu",0],["2026-11-08","Adam L","Bleu",0],["2026-11-08","Clément","Bleu",0],["2026-11-08","Eric R","Bleu",1],["2026-11-08","Jeff","Bleu",1],["2026-11-08","Julien F","Bleu",0],["2026-11-08","Julien M","Bleu",0],["2026-11-08","Martin","Bleu",0],["2026-11-08","Pit","Bleu",0],["2026-11-08","Quentin","Bleu",2],["2026-11-08","Sébastien V","Bleu",0],["2026-11-08","Younas","Bleu",0],["2026-11-08","Cyrus","Blanc",0],["2026-11-08","Eric V","Blanc",2],["2026-11-08","Florian","Blanc",0],["2026-11-08","Fred","Blanc",0],["2026-11-08","Julien B","Blanc",0],["2026-11-08","Mihail","Blanc",0],["2026-11-08","Paul","Blanc",0],["2026-11-08","Sébastien S","Blanc",0],["2026-11-08","Stéphane H","Blanc",0],["2026-11-08","Youssef","Blanc",2],["2026-11-08","Yvan","Blanc",0],["2026-11-15","Niko","Bleu",0],["2026-11-15","Alex","Bleu",1],["2026-11-15","Cyrus","Bleu",0],["2026-11-15","Patrick","Bleu",0],["2026-11-15","Florian","Bleu",0],["2026-11-15","Fred","Bleu",0],["2026-11-15","Julien B","Bleu",0],["2026-11-15","Mihail","Bleu",1],["2026-11-15","Paul","Bleu",0],["2026-11-15","Pit","Bleu",0],["2026-11-15","Quentin","Bleu",0],["2026-11-15","Sennen","Bleu",0],["2026-11-15","Adam L","Blanc",0],["2026-11-15","Benjamin","Blanc",0],["2026-11-15","Clément","Blanc",0],["2026-11-15","Eric R","Blanc",2],["2026-11-15","Gaétan","Blanc",0],["2026-11-15","Jeff","Blanc",1],["2026-11-15","Julien M","Blanc",1],["2026-11-15","Sébastien V","Blanc",0],["2026-11-15","Sébastien S","Blanc",0],["2026-11-15","Thibaut","Blanc",0],["2026-11-15","Younas","Blanc",0],["2026-11-15","Youssef","Blanc",0],["2026-11-22","Badr","Bleu",0],["2026-11-22","Fred","Bleu",0],["2026-11-22","Niko","Bleu",0],["2026-11-22","Adrien","Bleu",0],["2026-11-22","Alex","Bleu",0],["2026-11-22","Jeff","Bleu",0],["2026-11-22","Paul","Bleu",0],["2026-11-22","Adam L","Blanc",0],["2026-11-22","Sébastien V","Blanc",0],["2026-11-22","Younas","Blanc",0],["2026-11-22","Thibaut","Blanc",0],["2026-11-22","Patrick","Blanc",0],["2026-11-22","Mihail","Blanc",0],["2026-11-23","Julien B","Bleu",0],["2026-11-23","Gaétan","Bleu",0],["2026-11-23","Quentin","Bleu",0],["2026-11-23","Christophe","Bleu",0],["2026-11-23","Stéphane H","Bleu",0],["2026-11-23","Sébastien S","Bleu",0],["2026-11-23","Florian","Bleu",0],["2026-11-23","Julien M","Blanc",0],["2026-11-23","Eric R","Blanc",0],["2026-11-23","Youssef","Blanc",0],["2026-11-23","Benjamin","Blanc",0],["2026-11-23","Julien F","Blanc",0],["2026-11-23","Pit","Blanc",0],["2026-11-23","Sennen","Blanc",0],["2026-11-29","Cyrus","Blanc",0],["2026-11-29","Badr","Blanc",0],["2026-11-29","Younas","Blanc",0],["2026-11-29","Thibaut","Blanc",0],["2026-11-29","Martin","Blanc",0],["2026-11-29","Julien M","Blanc",0],["2026-11-29","Eric R","Blanc",0],["2026-11-29","Eric V","Bleu",0],["2026-11-29","Julien B","Bleu",0],["2026-11-29","Youssef","Bleu",0],["2026-11-29","Quentin","Bleu",0],["2026-11-29","Pit","Bleu",0],["2026-11-29","Sennen","Bleu",0],["2026-11-29","Adam L","Bleu",0],["2026-11-30","Niko","Bleu",0],["2026-11-30","Fred","Bleu",0],["2026-11-30","Florian","Bleu",0],["2026-11-30","Paul","Bleu",0],["2026-11-30","Thomas","Bleu",0],["2026-11-30","Gaétan","Bleu",0],["2026-11-30","Jeff","Blanc",0],["2026-11-30","Adrien","Blanc",0],["2026-11-30","Benjamin","Blanc",0],["2026-11-30","Alex","Blanc",0],["2026-11-30","Sébastien V","Blanc",0],["2026-11-30","Stéphane H","Blanc",0],["2026-11-30","Clément","Blanc",0],["2026-12-06","Sennen","Bleu",0],["2026-12-06","Younas","Bleu",0],["2026-12-06","Sébastien S","Bleu",0],["2026-12-06","Clément","Bleu",0],["2026-12-06","Youssef","Bleu",0],["2026-12-06","Quentin","Bleu",0],["2026-12-06","Yvan","Bleu",1],["2026-12-06","Benjamin","Bleu",0],["2026-12-06","Florian","Bleu",0],["2026-12-06","Eric R","Bleu",0],["2026-12-06","Sahbi","Bleu",1],["2026-12-06","Thomas","Blanc",2],["2026-12-06","Niko","Blanc",0],["2026-12-06","Fred","Blanc",0],["2026-12-06","Sébastien V","Blanc",0],["2026-12-06","Adam L","Blanc",0],["2026-12-06","Cyrus","Blanc",0],["2026-12-06","Paul","Blanc",1],["2026-12-06","Martin","Blanc",0],["2026-12-06","Thibaut","Blanc",0],["2026-12-06","Christophe","Blanc",0],["2026-12-06","Eric V","Blanc",0],["2026-12-06","Gaétan","Blanc",0],["2026-12-06","Julien B","Blanc",1],["2026-12-13","Niko","Bleu",0],["2026-12-13","Sennen","Bleu",0],["2026-12-13","Younas","Bleu",1],["2026-12-13","Cyrus","Bleu",0],["2026-12-13","Martin","Bleu",0],["2026-12-13","Yvan","Bleu",1],["2026-12-13","Benjamin","Bleu",0],["2026-12-13","Adrien","Bleu",0],["2026-12-13","Patrick","Bleu",0],["2026-12-13","Jeff","Bleu",0],["2026-12-13","Eric V","Bleu",0],["2026-12-13","Thomas","Bleu",2],["2026-12-13","Fred","Blanc",0],["2026-12-13","Sébastien V","Blanc",0],["2026-12-13","Adam L","Blanc",0],["2026-12-13","Paul","Blanc",2],["2026-12-13","Thibaut","Blanc",0],["2026-12-13","Quentin","Blanc",0],["2026-12-13","Youssef","Blanc",1],["2026-12-13","Florian","Blanc",1],["2026-12-13","Eric R","Blanc",0],["2026-12-13","Mihail","Blanc",0],["2026-12-13","Julien B","Blanc",0],["2026-12-13","Sahbi","Blanc",0]],"results":[["2026-09-06","Bleu",8,6],["2026-09-13","Bleu",7,0],["2026-09-20","Bleu",7,3],["2026-09-27","Blanc",4,7],["2026-10-04","Blanc",1,2],["2026-10-11","Blanc",4,5],["2026-11-08","Nul",4,4],["2026-11-15","Blanc",2,5],["2026-11-22","Bleu",0,0],["2026-11-23","Nul",0,0],["2026-11-29","Blanc",0,0],["2026-11-30","Nul",0,0],["2026-12-06","Blanc",2,4],["2026-12-13","Nul",4,4]]};
+
+/* ---------------- Helpers ---------------- */
+const $ = s => document.querySelector(s);
+const MONTHS = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const pad = n => String(n).padStart(2,"0");
+const parseISO = s => { const [y,m,d]=s.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)); };
+const toISO = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`;
+const fmtDate = (s,long) => { const d=parseISO(s); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${long?" "+d.getUTCFullYear():""}`; };
+const fmtDay = s => ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."][parseISO(s).getUTCDay()];
+const sundayOf = s => { const d=parseISO(s); d.setUTCDate(d.getUTCDate()-d.getUTCDay()); return toISO(d); };
+const pct = x => isFinite(x) ? Math.round(x*100)+" %" : "–";
+const dec = (x,n=2) => isFinite(x) ? x.toFixed(n).replace(".",",") : "–";
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const initials = n => n.split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+const normTeam = t => { t=String(t||"").trim().toLowerCase(); return t.startsWith("ble")?"Bleu":t.startsWith("bla")?"Blanc":t.startsWith("nul")?"Nul":""; };
+const plink = n => `<a class="plink" data-player="${esc(n)}">${esc(n)}</a>`;
+
+/* ---------------- Chargement Excel ---------------- */
+function cellToISO(v){
+  if (v==null || v==="") return null;
+  if (typeof v==="number"){ const d=new Date(Math.round((v-25569)*86400000)); return toISO(d); }
+  if (v instanceof Date) return `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}`;
+  const s=String(v).trim();
+  let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/); if(m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+  return null;
+}
+async function loadExcel(){
+  if (typeof XLSX==="undefined") throw new Error("SheetJS absent");
+  const res = await fetch(EXCEL_FILE+"?v="+Date.now(), {cache:"no-store"});
+  if (!res.ok) throw new Error("Excel introuvable");
+  const wb = XLSX.read(await res.arrayBuffer(), {type:"array"});
+  const ws = wb.Sheets["DATA"] || wb.Sheets[wb.SheetNames.find(n=>n.toUpperCase().includes("DATA"))];
+  if (!ws) throw new Error("Onglet DATA introuvable");
+  const grid = XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+  const rows=[], results=[];
+  let lastDate=null;
+  for (let i=1;i<grid.length;i++){
+    const r=grid[i]||[];
+    const date=cellToISO(r[0])||(r[1]?lastDate:null);
+    if (date) lastDate=date;
+    const name=r[1]!=null?String(r[1]).trim():"";
+    const team=normTeam(r[2]);
+    if (date && name && team) rows.push([date,name,team,Number(r[3])||0,String(r[4]||"")]);
+    const rd=cellToISO(r[8]);
+    if (rd && r[9]!=null && String(r[9]).trim()!=="") results.push([rd,normTeam(r[9]),Number(r[11])||0,Number(r[12])||0]);
+  }
+  if (!rows.length) throw new Error("Aucune ligne dans DATA");
+  return {rows,results,source:"excel"};
+}
+
+/* ---------------- Calculs ---------------- */
+function build(raw){
+  const res = {}; raw.results.forEach(([d,w,b,bl])=>res[d]={winner:w,bleu:b,blanc:bl});
+  const dates=[...new Set(raw.rows.map(r=>r[0]))].sort();
+  // Matchs
+  const matches = dates.map(d=>{
+    const lines=raw.rows.filter(r=>r[0]===d);
+    let winner=res[d]?.winner;
+    if (!winner){ // fallback : colonne Résultat
+      const l=lines.find(r=>/victoire/i.test(r[4]||"")); const nul=lines.find(r=>/nul/i.test(r[4]||""));
+      winner = l ? l[2] : nul ? "Nul" : "";
+    }
+    const gB=lines.filter(r=>r[2]==="Bleu").reduce((a,r)=>a+r[3],0);
+    const gW=lines.filter(r=>r[2]==="Blanc").reduce((a,r)=>a+r[3],0);
+    const bleu = res[d] ? Math.max(res[d].bleu,gB) : gB;
+    const blanc= res[d] ? Math.max(res[d].blanc,gW) : gW;
+    const scoreKnown = (bleu+blanc)>0 || winner==="Nul" && lines.some(r=>r[3]>0);
+    return {date:d, journee:sundayOf(d), winner, bleu, blanc, scoreKnown:(bleu+blanc)>0,
+            players:lines.map(r=>({name:r[1],team:r[2],goals:r[3]}))};
+  });
+  matches.forEach(m=>{ if(!m.scoreKnown && m.winner==="Nul") m.scoreKnown=false; });
+  const journees=[...new Set(matches.map(m=>m.journee))].sort();
+  // Journées découpées en plusieurs matchs (ex. dim. + "lun.") → libellé
+  matches.forEach(m=>{
+    const same=matches.filter(x=>x.journee===m.journee);
+    m.sub = same.length>1 ? same.indexOf(m)+1 : 0; m.subCount=same.length; m.mini=same.length>1;
+  });
+
+  // Joueurs
+  const P={};
+  matches.forEach((m,mi)=>m.players.forEach(p=>{
+    const o=P[p.name] ||= {name:p.name,mj:0,v:0,n:0,d:0,pts:0,goals:0,games:[],teams:{Bleu:{v:0,n:0,d:0},Blanc:{v:0,n:0,d:0}},jset:new Set()};
+    const r = m.winner==="Nul" ? "N" : m.winner===p.team ? "V" : "D";
+    o.mj++; o[r.toLowerCase()]++; o.pts += r==="V"?3:r==="N"?1:0; o.goals+=p.goals;
+    o.teams[p.team][r.toLowerCase()]++; o.jset.add(m.journee);
+    o.games.push({mi,date:m.date,journee:m.journee,team:p.team,res:r,goals:p.goals,pts:r==="V"?3:r==="N"?1:0});
+  }));
+  const nJ=journees.length;
+  const players=Object.values(P).map(o=>{
+    o.ppm=o.pts/o.mj; o.winPct=o.v/o.mj; o.presPct=o.jset.size/nJ; o.pres=o.jset.size; o.gpm=o.goals/o.mj;
+    o.form=o.games.slice(-5).map(g=>g.res);
+    o.formScore=o.games.slice(-5).reduce((a,g)=>a+g.pts,0);
+    // séries
+    let cur=0,best=0,wcur=0,wbest=0,cs=null,ws=null;
+    o.ubFrom=o.ubTo=o.wsFrom=o.wsTo=null;
+    o.games.forEach(g=>{
+      if(g.res!=="D"){ if(!cur)cs=g.date; cur++; if(cur>best){best=cur;o.ubFrom=cs;o.ubTo=g.date;} } else cur=0;
+      if(g.res==="V"){ if(!wcur)ws=g.date; wcur++; if(wcur>wbest){wbest=wcur;o.wsFrom=ws;o.wsTo=g.date;} } else wcur=0;
+    });
+    o.unbeatenBest=best; o.unbeatenCur=cur; o.winStreak=wbest;
+    o.hat=o.games.filter(g=>g.goals>=3).length;
+    o.scoredIn=o.games.filter(g=>g.goals>0).length;
+    o.maxGoals=Math.max(0,...o.games.map(g=>g.goals));
+    // cumul par journée
+    let c=0; o.cum=journees.map(j=>{ o.games.filter(g=>g.journee===j).forEach(g=>c+=g.pts); return c; });
+    return o;
+  });
+  players.sort((a,b)=>b.pts-a.pts || b.ppm-a.ppm || b.goals-a.goals || a.name.localeCompare(b.name,"fr"));
+  players.forEach((p,i)=>{ const prev=players[i-1]; p.rank = prev && prev.pts===p.pts && prev.ppm===p.ppm && prev.goals===p.goals ? prev.rank : i+1; });
+
+  // Duos
+  const pairs={};
+  matches.forEach(m=>["Bleu","Blanc"].forEach(t=>{
+    const names=m.players.filter(p=>p.team===t).map(p=>p.name).sort();
+    const won=m.winner===t;
+    for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){
+      const k=names[i]+"|"+names[j]; const o=pairs[k] ||= {a:names[i],b:names[j],games:0,wins:0};
+      o.games++; if(won)o.wins++;
+    }
+  }));
+
+  const totalGoals=matches.reduce((a,m)=>a+m.bleu+m.blanc,0);
+  const playerGoals=players.reduce((a,p)=>a+p.goals,0);
+  return {matches,journees,players,pairs:Object.values(pairs),totalGoals,playerGoals,source:raw.source};
+}
+
+/* ---------------- Évolution du rang depuis la journée précédente ---------------- */
+function standingsAt(k){
+  const lim=S.journees[k], rows=[];
+  S.players.forEach(p=>{ const g=p.games.filter(x=>x.journee<=lim); if(!g.length) return;
+    const pts=g.reduce((a,x)=>a+x.pts,0), goals=g.reduce((a,x)=>a+x.goals,0); rows.push({name:p.name,pts,ppm:pts/g.length,goals}); });
+  rows.sort((a,b)=>b.pts-a.pts||b.ppm-a.ppm||b.goals-a.goals);
+  const r={}; rows.forEach((x,i)=>{ const pr=rows[i-1]; x.rank=pr&&pr.pts===x.pts&&pr.ppm===x.ppm&&pr.goals===x.goals?pr.rank:i+1; r[x.name]=x.rank; });
+  return r;
+}
+function addEvolution(){
+  const n=S.journees.length; if(n<2) return;
+  const prev=standingsAt(n-2);
+  S.players.forEach(p=>{ p.isNew=prev[p.name]==null; p.evo=p.isNew?null:prev[p.name]-p.rank; });
+}
+const evoHTML=p=>p.isNew?`<span class="evo new">NEW</span>`:p.evo>0?`<span class="evo up">▲${p.evo}</span>`:p.evo<0?`<span class="evo down">▼${-p.evo}</span>`:"";
+
+/* ---------------- Top 3 avec ex-aequo ---------------- */
+function top3(list,key){
+  const vals=[...new Set(list.map(p=>p[key]))].sort((a,b)=>b-a).filter(v=>v>0).slice(0,3);
+  return vals.map(v=>list.filter(p=>p[key]===v));
+}
+
+/* ---------------- Rendu : Vue d'ensemble ---------------- */
+let S, charts={};
+function kpi(label,value,sub){ return `<div class="card kpi"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub||"&nbsp;"}</div></div>`; }
+
+function renderOverview(){
+  const {matches,journees,players,totalGoals,playerGoals}=S;
+  const known=matches.filter(m=>!m.mini);
+  const nMini=new Set(matches.filter(m=>m.mini).map(m=>m.journee)).size;
+  const classicGoals=known.reduce((a,m)=>a+m.bleu+m.blanc,0);
+  const avgPlayers=matches.length? (matches.reduce((a,m)=>a+m.players.length,0)/journees.length):0;
+  const bleuW=matches.filter(m=>m.winner==="Bleu").length, blancW=matches.filter(m=>m.winner==="Blanc").length, nuls=matches.filter(m=>m.winner==="Nul").length;
+  $("#kpis").innerHTML =
+    kpi("Journées", journees.length, nMini?`dont ${nMini} mini-tournoi${nMini>1?"s":""}`:"&nbsp;") +
+    kpi("Joueurs", players.length, `${dec(avgPlayers,1)} joueurs par journée en moyenne`) +
+    kpi("Buts", classicGoals, "Les buts des mini-tournois ne sont pas comptés") +
+    kpi("Buts / match", dec(known.length?classicGoals/known.length:0,1), `sur ${known.length} matchs, hors mini-tournois`);
+
+  const pod=(title,key,unit,sub)=>{
+    const t=top3(players,key);
+    return `<div class="card"><h3>${title}</h3><div class="podium">${t.map((grp,i)=>{
+      const shown=grp.slice(0,3), more=grp.length-shown.length;
+      return `<div class="pod-row r${i+1}"><div class="medal m${i+1}">${i+1}</div>
+        <div class="pod-names"><div class="n">${shown.map(p=>plink(p.name)).join(", ")}${more>0?` <span style="color:var(--text-3);font-weight:600">+${more}</span>`:""}</div>
+        <div class="s">${grp.length>1?`ex æquo · ${grp.length} joueurs`:sub(grp[0])}</div></div>
+        <div class="pod-val">${grp[0][key]}<span>${unit}</span></div></div>`;
+    }).join("")}</div></div>`;
+  };
+  $("#podiums").innerHTML =
+    pod("Top 3 points","pts","pts",p=>`${pct(p.winPct)} de victoires · ${p.mj} MJ`) +
+    pod("Top 3 buteurs","goals","buts",p=>`${dec(p.gpm)} but / match`) +
+    pod("Top 3 présence","pres","journées",p=>`${pct(p.presPct)} de présence`);
+
+  // Course au titre
+  const top5=players.slice(0,5);
+  const COLORS=["#338ced","#e76624","#00a888","#d28e05","#e24d8b"];
+  $("#race-legend").innerHTML=top5.map((p,i)=>`<span><i style="background:${COLORS[i]}"></i>${esc(p.name)}</span>`).join("");
+  mkChart("race",{type:"line",data:{labels:journees.map(j=>fmtDate(j)),datasets:top5.map((p,i)=>({label:p.name,data:p.cum,borderColor:COLORS[i],backgroundColor:COLORS[i],borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:.25}))},
+    options:{interaction:{mode:"index",intersect:false},plugins:{tooltip:{itemSort:(a,b)=>b.raw-a.raw}}}});
+
+  // Buts par match
+  mkChart("goals-chart",{type:"bar",data:{labels:known.map(m=>fmtDate(m.date)),datasets:[
+      {label:"Buts",data:known.map(m=>m.bleu+m.blanc),backgroundColor:"#338ced",borderRadius:4,maxBarThickness:22}]},
+    options:{layout:{padding:{top:18}},scales:{y:{display:false}},plugins:{vl:{on:true},tooltip:{callbacks:{label:c=>` ${c.raw} buts (${known[c.dataIndex].bleu}–${known[c.dataIndex].blanc})`}}}}});
+
+  // Affluence
+  mkChart("attend-chart",{type:"bar",data:{labels:journees.map(j=>fmtDate(j)),datasets:[{label:"Joueurs",data:journees.map(j=>matches.filter(m=>m.journee===j).reduce((a,m)=>a+m.players.length,0)),backgroundColor:journees.map(j=>matches.some(m=>m.journee===j&&m.mini)?"#6b7280":"#e9ecf1"),borderRadius:4,maxBarThickness:22}]},
+    options:{layout:{padding:{top:18}},scales:{y:{display:false}},plugins:{vl:{on:true},tooltip:{callbacks:{label:c=>` ${c.raw} joueurs${matches.some(m=>m.journee===journees[c.dataIndex]&&m.mini)?" (mini-tournoi)":""}`}}}}});
+
+  renderAwards();
+}
+
+function renderAwards(){
+  const {players,matches,pairs,journees}=S;
+  const minMJ=Math.ceil(journees.length/2);
+  const reg=players.filter(p=>p.mj>=minMJ);
+  const best=(list,key,tie)=>[...list].sort((a,b)=>b[key]-a[key]||(tie?b[tie]-a[tie]:0))[0];
+  const names=(list,key)=>{ const top=list.length?Math.max(...list.map(p=>p[key])):0; const w=list.filter(p=>p[key]===top); return {w,top}; };
+  const who=(w)=>w.slice(0,2).map(x=>plink(x.name)).join(", ")+(w.length>2?` +${w.length-2}`:"");
+  const span=(f,t)=>f===t?`le ${fmtDate(f)}`:`du ${fmtDate(f)} au ${fmtDate(t)}`;
+  const A=[];
+  const duo=[...pairs].filter(x=>x.games>=3).sort((a,b)=>b.wins-a.wins||b.wins/b.games-a.wins/a.games)[0];
+  if(duo) A.push(["Duo gagnant",`${plink(duo.a)} & ${plink(duo.b)}`,`${duo.wins} victoires ensemble en ${duo.games} matchs`]);
+  let p=best(reg,"winPct","mj"); if(p) A.push(["Meilleur ratio de victoires",plink(p.name),`${pct(p.winPct)} de victoires (${p.v} sur ${p.mj}, min. ${minMJ} MJ)`]);
+  let r=names(players,"unbeatenCur"); if(r.top>1) A.push(["Invaincu en ce moment",who(r.w),`${r.top} matchs sans défaite, série en cours`]);
+  r=names(players.filter(x=>x.mj>=minMJ),"winStreak"); if(r.top>1) A.push(["Record de victoires d'affilée",who(r.w),`${r.top} victoires de suite${r.w.length===1?", "+span(r.w[0].wsFrom,r.w[0].wsTo):""}`]);
+  const known=matches.filter(m=>!m.mini);
+  const fest=[...known].sort((a,b)=>(b.bleu+b.blanc)-(a.bleu+a.blanc))[0];
+  if(fest) A.push(["Match le plus prolifique",`${Math.max(fest.bleu,fest.blanc)}–${Math.min(fest.bleu,fest.blanc)}`,`le ${fmtDate(fest.date,true)} (${fest.bleu+fest.blanc} buts)`]);
+  p=best(players.filter(x=>x.mj>=3),"gpm","goals"); if(p) A.push(["Le plus efficace",plink(p.name),`${dec(p.gpm)} but par match`]);
+  const cleanJ=players.filter(x=>x.pres===journees.length);
+  const miniW={};
+  [...new Set(matches.filter(m=>m.mini).map(m=>m.journee))].forEach(j=>{
+    const dw=matches.find(m=>m.journee===j&&m.mini&&m.winner!=="Nul"); if(!dw) return;
+    dw.players.filter(x=>x.team===dw.winner).forEach(x=>miniW[x.name]=(miniW[x.name]||0)+1);
+  });
+  const mwTop=Math.max(0,...Object.values(miniW));
+  if(mwTop>0){ const w=Object.keys(miniW).filter(n=>miniW[n]===mwTop).sort((a,b)=>a.localeCompare(b,"fr"));
+    A.push(["Roi des mini-tournois",w.slice(0,3).map(plink).join(", ")+(w.length>3?` +${w.length-3}`:""),`${mwTop} mini-tournoi${mwTop>1?"s":""} gagné${mwTop>1?"s":""}`]); }
+  if(cleanJ.length) A.push(["Jamais absent",cleanJ.map(x=>plink(x.name)).join(", "),`présent${cleanJ.length>1?"s":""} aux ${journees.length} journées`]);
+  $("#awards").innerHTML=A.map(([t,w,s])=>`<div class="card award"><div class="t">${t}</div><div class="who">${w}</div><div class="what">${s}</div></div>`).join("");
+}
+
+/* ---------------- Classement ---------------- */
+let sortKey="rank", sortAsc=true, minMode="0";
+function formHTML(f){ return `<span class="form">${f.map(r=>`<span class="fd ${r}">${r}</span>`).join("")}</span>`; }
+function renderTable(){
+  const q=$("#search").value.trim().toLowerCase();
+  const minMJ=minMode==="half"?Math.ceil(S.journees.length/2):0;
+  let list=S.players.filter(p=>p.name.toLowerCase().includes(q) && p.pres>=minMJ);
+  const k=sortKey;
+  list.sort((a,b)=>{ let x=a[k],y=b[k]; if(k==="name") return sortAsc?x.localeCompare(y,"fr"):y.localeCompare(x,"fr");
+    if(k==="rank") return sortAsc?x-y:y-x; return (sortAsc?x-y:y-x) || a.rank-b.rank; });
+  const maxG=Math.max(1,...S.players.map(p=>p.goals));
+  $("#table tbody").innerHTML=list.map(p=>`<tr data-player="${esc(p.name)}" class="${p.rank<=3?"top-row":""}">
+    <td class="rank">${p.rank}</td><td class="name"><b>${esc(p.name)}</b>${evoHTML(p)}</td>
+    <td>${p.mj}</td><td>${p.v}</td><td>${p.n}</td><td>${p.d}</td><td class="pts">${p.pts}</td>
+    <td>${dec(p.ppm)}</td><td>${pct(p.winPct)}</td>
+    <td><div class="bar-cell">${pct(p.presPct)}<div class="mini-bar"><div style="width:${p.presPct*100}%"></div></div></div></td>
+    <td><div class="bar-cell">${p.goals}<div class="mini-bar"><div style="width:${p.goals/maxG*100}%;background:var(--accent-2)"></div></div></div></td>
+    <td>${dec(p.gpm)}</td><td class="hide-sm">${formHTML(p.form)}</td></tr>`).join("");
+  document.querySelectorAll("#table th").forEach(th=>{ th.classList.toggle("sorted",th.dataset.k===sortKey); th.classList.toggle("asc",th.dataset.k===sortKey&&sortAsc&&sortKey!=="rank"); });
+}
+
+/* ---------------- Matchs ---------------- */
+function renderMatches(){
+  const goalTxt=g=>g?` <span style="color:#6aaef5">${g>1?g+" buts":"1 but"}</span>`:"";
+  const names=(ps)=>ps.sort((a,b)=>b.goals-a.goals||a.name.localeCompare(b.name,"fr")).map(p=>`<span class="p ${p.goals?"g":""}">${plink(p.name)}${goalTxt(p.goals)}</span>`).join("");
+  const cards=[]; const done=new Set();
+  [...S.matches].reverse().forEach(m=>{
+    if(m.mini){
+      if(done.has(m.journee)) return; done.add(m.journee);
+      const ms=S.matches.filter(x=>x.journee===m.journee);
+      const dec_=ms.find(x=>x.winner!=="Nul"), draw=ms.find(x=>x.winner==="Nul");
+      const lose=t=>t==="Bleu"?"Blanc":"Bleu";
+      const pl=(x,t)=>x.players.filter(p=>p.team===t);
+      const rows=[];
+      if(dec_){ rows.push(["1er","3 pts",pl(dec_,dec_.winner)]); }
+      if(draw){ rows.push(["2e – 3e","1 pt chacun",pl(draw,"Bleu"),pl(draw,"Blanc")]); }
+      if(dec_){ rows.push(["4e","0 pt",pl(dec_,lose(dec_.winner))]); }
+      const n=ms.reduce((a,x)=>a+x.players.length,0);
+      cards.push(`<div class="card match">
+        <div class="match-date">${fmtDay(m.journee)}<b>${fmtDate(m.journee,true)}</b><span class="tag">Mini-tournoi</span> <span class="tag">${n} joueurs</span></div>
+        <div><div class="mt-rows">${rows.map(([r,pts,ps,ps2])=>`<div class="mt-row"><div class="mt-place">${r}<span>${pts}</span></div><div class="mt-names">${names(ps)}${ps2?`<div class="mt-sep"></div>${names(ps2)}`:""}</div></div>`).join("")}</div>
+        <p class="note" style="margin-top:10px">Mini-tournoi en 4 équipes, buts non comptés.</p></div></div>`);
+      return;
+    }
+    const cB=m.players.filter(p=>p.team==="Bleu").length, cW=m.players.filter(p=>p.team==="Blanc").length;
+    cards.push(`<div class="card match">
+      <div class="match-date">${fmtDay(m.date)}<b>${fmtDate(m.date,true)}</b><span class="tag">${cB} vs ${cW}</span></div>
+      <div>
+        <div class="score">
+          <div class="team ${m.winner==="Bleu"?"winner":""}"><span class="dot bleu"></span>Bleu</div>
+          <div class="num">${m.bleu} – ${m.blanc}</div>
+          <div class="team r ${m.winner==="Blanc"?"winner":""}">Blanc<span class="dot blanc"></span></div>
+        </div>
+        <div class="rosters"><div class="side">${names(m.players.filter(p=>p.team==="Bleu"))}</div><div class="side r">${names(m.players.filter(p=>p.team==="Blanc"))}</div></div>
+      </div></div>`);
+  });
+  $("#match-list").innerHTML=cards.join("");
+}
+
+/* ---------------- Fiche joueur ---------------- */
+function renderPlayer(name){
+  const p=S.players.find(x=>x.name===name)||S.players[0];
+  const gk=GARDIENS.includes(p.name);
+  const concededOf=g=>{ const m=S.matches[g.mi]; return m.mini?null:(g.team==="Bleu"?m.blanc:m.bleu); };
+  const gkGames=p.games.filter(g=>concededOf(g)!=null);
+  const gkStats={n:gkGames.length,conceded:gkGames.reduce((a,g)=>a+concededOf(g),0),clean:gkGames.filter(g=>concededOf(g)===0).length};
+  gkStats.perMatch=gkStats.n?gkStats.conceded/gkStats.n:NaN;
+  $("#p-select").value=p.name;
+  $("#p-avatar").textContent=initials(p.name);
+  $("#p-name").textContent=p.name;
+  const goalsRank=1+S.players.filter(x=>x.goals>p.goals).length;
+  $("#p-meta").innerHTML=`${p.rank}<sup>${p.rank===1?"er":"e"}</sup> au classement · ${p.goals?`${goalsRank}<sup>${goalsRank===1?"er":"e"}</sup> buteur · `:""}forme : ${formHTML(p.form)}`;
+  const pk=(l,v,s)=>`<div class="card pk"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${s||"&nbsp;"}</div></div>`;
+  $("#p-kpis").innerHTML=
+    pk("Points",p.pts,`${dec(p.ppm)} par match`)+
+    pk("Matchs joués",p.mj,`${pct(p.presPct)} de présence`)+
+    pk("Bilan",`${p.v}-${p.n}-${p.d}`,"V – N – D")+
+    pk("% victoires",pct(p.winPct),`moyenne groupe : ${pct(avg("winPct"))}`)+
+    (gk?"":pk("Buts marqués",p.goals,`${dec(p.gpm)} par match`))+
+    pk("Buts encaissés",gkStats.conceded,`${dec(gkStats.perMatch)} par match · sur ${gkStats.n} matchs`)+
+    pk("Clean sheets",gkStats.clean,`matchs sans encaisser, sur ${gkStats.n}`)+
+    pk("Série sans défaite en cours",p.unbeatenCur,`record : ${p.unbeatenBest}`);
+  // Strip
+  $("#p-strip").innerHTML=S.journees.map(j=>{
+    const g=p.games.filter(x=>x.journee===j);
+    if(!g.length) return `<div class="cell A">${fmtDate(j)}<b>–</b><span class="g"></span></div>`;
+    const x=g[0], mini=S.matches[x.mi].mini;
+    return `<div class="cell ${x.res}" title="${fmtDate(j,true)}${mini?" · mini-tournoi":""} · ${x.res==="V"?"Victoire":x.res==="N"?"Nul":"Défaite"}${gk?(mini?"":` · ${concededOf(x)} encaissé(s)`):x.goals?` · ${x.goals} but(s)`:""}">${fmtDate(j)}<b>${x.res}</b><span class="g">${mini?"tournoi":gk?concededOf(x)+" enc.":x.goals?x.goals+(x.goals>1?" buts":" but"):""}</span></div>`;
+  }).join("");
+  // Comparaison (par défaut : le leader, ou le 2e si le joueur est leader)
+  curPlayer=p;
+  const cmp=$("#p-cmp");
+  cmp.innerHTML=[...S.players].filter(x=>x!==p).sort((a,b)=>a.name.localeCompare(b.name,"fr")).map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("");
+  cmp.value=(S.players[0]===p?S.players[1]:S.players[0]).name;
+  renderCompare();
+  // Ballons : buts marqués et buts encaissés
+  const ballChart=(elId,labId,valOf,word,icon="ball")=>{
+    const vals=S.journees.map(j=>{ const g=p.games.filter(x=>x.journee===j); if(!g.length) return {t:"abs"}; if(S.matches[g[0].mi].mini) return {t:"mini"}; return {t:"v",v:valOf(g)}; });
+    const el=$("#"+elId);
+    el.style.height=(Math.max(2,...vals.map(o=>o.v||0))*30+40)+"px";
+    el.innerHTML=vals.map((o,i)=>{
+      const tip=`${fmtDate(S.journees[i],true)} · ${o.t==="abs"?"absent":o.t==="mini"?"mini-tournoi (buts non comptés)":o.v+" but"+(o.v>1?"s":"")+" "+word+(o.v>1?"s":"")}`;
+      if(o.t!=="v") return `<div class="bcol" title="${tip}"><span class="x">${o.t==="abs"?"–":"MT"}</span></div>`;
+      return `<div class="bcol" title="${tip}"><span class="v">${o.v}</span>${Array.from({length:o.v},()=>`<svg viewBox="0 0 24 24"><use href="#${icon}"/></svg>`).join("")}</div>`;
+    }).join("");
+    $("#"+labId).innerHTML=S.journees.map(j=>{const [d,m]=fmtDate(j).split(" ");return `<span>${d}<br>${m}</span>`;}).join("");
+  };
+  $("#p-scored-card").style.display=gk?"none":"";
+  $("#p-balls-row").style.gridTemplateColumns=gk?"1fr":"";
+  if(!gk) ballChart("p-balls","p-blabels",g=>g.reduce((a,x)=>a+x.goals,0),"marqué");
+  ballChart("p-conc","p-clabels",g=>concededOf(g[0]),"encaissé","ball-red");
+  // Coéquipiers
+  const mates=S.pairs.filter(x=>x.a===p.name||x.b===p.name).map(x=>({n:x.a===p.name?x.b:x.a,g:x.games,w:x.wins}))
+    .sort((a,b)=>b.w-a.w||b.g-a.g).slice(0,5);
+  $("#p-mates").innerHTML=mates.length?mates.map(m=>`<div class="mate"><div class="n">${plink(m.n)}</div><div class="v">${m.w} V / ${m.g} matchs ensemble</div>
+     <div class="bar"><div style="width:${m.w/m.g*100}%;background:var(--win)"></div></div></div>`).join(""):`<div style="color:var(--text-3)">Pas encore de données.</div>`;
+  // Records
+  const bestGame=[...p.games].filter(g=>!S.matches[g.mi].mini).sort((a,b)=>b.goals-a.goals)[0];
+  const first=p.games[0], last=p.games[p.games.length-1];
+  $("#p-recs").innerHTML=[
+    gk?["Meilleur match",(()=>{ const bg=[...gkGames].sort((a,b)=>concededOf(a)-concededOf(b))[0]; return bg?`${concededOf(bg)} encaissé${concededOf(bg)>1?"s":""} · ${fmtDate(bg.date)}`:"–"; })()]:
+    ["Meilleur match",bestGame&&bestGame.goals?`${bestGame.goals} but${bestGame.goals>1?"s":""} · ${fmtDate(bestGame.date)}`:"–"],
+    ["Plus longue série sans défaite",`${p.unbeatenBest} match${p.unbeatenBest>1?"s":""}`],
+    ["Victoires d'affilée (record)",p.winStreak?`${p.winStreak}${p.winStreak>1?" · "+fmtDate(p.wsFrom)+" → "+fmtDate(p.wsTo):""}`:"0"],
+    ["Premier match",first?fmtDate(first.date,true):"–"],
+    ["Dernier match",last?fmtDate(last.date,true):"–"],
+  ].filter(Boolean).map(([t,v])=>`<div class="x"><div class="t">${t}</div><div class="v">${v}</div></div>`).join("");
+  history.replaceState(null,"","#joueur="+encodeURIComponent(p.name));
+}
+let curPlayer=null;
+function renderCompare(){
+  const p=curPlayer, o=S.players.find(x=>x.name===$("#p-cmp").value);
+  $("#p-race-legend").innerHTML=`<span><i style="background:#338ced"></i>${esc(p.name)} · ${p.pts} pts</span><span><i style="background:#e9ecf1"></i>${esc(o.name)} · ${o.pts} pts</span>`;
+  mkChart("p-race",{type:"line",data:{labels:S.journees.map(j=>fmtDate(j)),datasets:[
+      {label:p.name,data:p.cum,borderColor:"#338ced",backgroundColor:"#338ced",borderWidth:3,pointRadius:0,pointHoverRadius:5,tension:.25},
+      {label:o.name,data:o.cum,borderColor:"#e9ecf1",backgroundColor:"#e9ecf1",borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:.25}]},
+    options:{interaction:{mode:"index",intersect:false}}});
+}
+function avg(k){ return S.players.reduce((a,p)=>a+p[k],0)/S.players.length; }
+
+/* ---------------- Charts ---------------- */
+const valueLabels={id:"vl",afterDatasetsDraw(c,_,o){ if(!o||!o.on) return; const ctx=c.ctx; ctx.save();
+  ctx.font="700 12px "+getComputedStyle(document.body).fontFamily; ctx.fillStyle="#eef0f4"; ctx.textAlign="center"; ctx.textBaseline="bottom";
+  c.data.datasets.forEach((ds,i)=>c.getDatasetMeta(i).data.forEach((el,j)=>{ const v=ds.data[j]; if(v!=null) ctx.fillText(v,el.x,el.y-4); }));
+  ctx.restore(); }};
+function mkChart(id,cfg){
+  if(typeof Chart==="undefined") return;
+  charts[id]?.destroy();
+  const base={responsive:true,maintainAspectRatio:false,animation:{duration:400},
+    plugins:{legend:{display:false},vl:{on:false},tooltip:{backgroundColor:"#0f1115",borderColor:"#2a2f3a",borderWidth:1,padding:10,titleColor:"#eef0f4",bodyColor:"#c9ced8",boxPadding:4,usePointStyle:true}},
+    scales:{x:{grid:{display:false},ticks:{color:"#6b7280",maxRotation:0,autoSkip:true,autoSkipPadding:10},border:{color:"#2a2f3a"}},
+            y:{beginAtZero:true,grid:{color:"rgba(255,255,255,.05)"},ticks:{color:"#6b7280",precision:0},border:{display:false}}}};
+  cfg.options=deepMerge(base,cfg.options||{});
+  charts[id]=new Chart(document.getElementById(id),cfg);
+}
+function deepMerge(a,b){ for(const k in b){ if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&typeof b[k]!=="function"){ a[k]=deepMerge(a[k]||{},b[k]); } else a[k]=b[k]; } return a; }
+
+/* ---------------- Navigation ---------------- */
+function show(page){
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.page===page));
+  document.querySelectorAll(".page").forEach(s=>s.classList.toggle("active",s.id==="page-"+page));
+  if(page!=="player") history.replaceState(null,"",page==="overview"?location.pathname:"#"+page);
+  window.scrollTo({top:0});
+}
+function openPlayer(name){ show("player"); renderPlayer(name); history.replaceState(null,"","#joueur="+encodeURIComponent(name)); }
+
+document.addEventListener("click",e=>{
+  const a=e.target.closest("[data-player]"); if(a){ e.preventDefault(); openPlayer(a.dataset.player); return; }
+  const t=e.target.closest(".tab"); if(t){ show(t.dataset.page); if(t.dataset.page==="player") renderPlayer($("#p-select").value); }
+});
+
+/* ---------------- Init ---------------- */
+async function init(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  let raw;
+  try{ raw=await loadExcel(); }catch(err){ console.info("Données intégrées utilisées :",err.message); raw={...FALLBACK,source:"intégrées"}; }
+  S=build(raw);
+  addEvolution();
+  if(typeof Chart!=="undefined"){ Chart.register(valueLabels); Chart.defaults.font.family=getComputedStyle(document.body).fontFamily; Chart.defaults.color="#9aa1ae"; }
+  const last=S.matches[S.matches.length-1];
+  $("#updated").textContent=`Mis à jour après le match du ${fmtDate(last.date,true)}`;
+  $("#footer").innerHTML=`${S.journees.length} journées · ${S.players.length} joueurs — source : ${S.source==="excel"?"fichier "+esc(EXCEL_FILE):"données intégrées"}`;
+  $("#loading").remove();
+  show("overview");
+  renderOverview(); renderTable(); renderMatches();
+  const sel=$("#p-select");
+  sel.innerHTML=[...S.players].sort((a,b)=>a.name.localeCompare(b.name,"fr")).map(p=>`<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+  sel.addEventListener("change",()=>renderPlayer(sel.value));
+  $("#p-cmp").addEventListener("change",renderCompare);
+  $("#search").addEventListener("input",renderTable);
+  document.querySelectorAll("#minFilter button").forEach(b=>b.addEventListener("click",()=>{ minMode=b.dataset.min; document.querySelectorAll("#minFilter button").forEach(x=>x.classList.toggle("on",x===b)); renderTable(); }));
+  document.querySelectorAll("#table th").forEach(th=>th.addEventListener("click",()=>{ const k=th.dataset.k; if(sortKey===k) sortAsc=!sortAsc; else { sortKey=k; sortAsc=(k==="rank"||k==="name"); } renderTable(); }));
+
+  if(h.startsWith("joueur=")) openPlayer(h.slice(7));
+  else if(["ranking","matches"].includes(h)) show(h);
+  else if(h==="player") openPlayer(S.players[0].name);
+}
+init();
+</script>
+</body>
+</html>
